@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Quantum IA</title>
 
 <style>
@@ -10,25 +11,33 @@ body {
     color: #FFD700;
     font-family: 'Courier New', monospace;
     margin: 20px;
+    padding: 0;
+    min-height: 100vh;
 }
 h2 {
     color: #FFD700;
     border-bottom: 2px solid #FFD700;
     padding-bottom: 10px;
+    margin-top: 20px;
 }
 textarea, input {
     background: #111;
     color: #FFD700;
     border: 1px solid #FFD700;
-    padding: 10px;
-    width: 300px;
+    padding: 12px;
+    width: 90%;
+    max-width: 500px;
+    font-size: 16px;
+    box-sizing: border-box;
 }
 button {
     background: #111;
     color: #FFD700;
     border: 1px solid #FFD700;
-    padding: 10px 20px;
+    padding: 12px 24px;
     cursor: pointer;
+    font-size: 16px;
+    margin: 10px 0;
 }
 button:hover {
     background: #FFD700;
@@ -40,67 +49,119 @@ pre {
     border: 1px solid #FFD700;
     padding: 15px;
     margin-top: 20px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+.container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px;
 }
 </style>
 </head>
 
 <body>
+<div class="container">
 
 <!-- LOGIN -->
 <div id="login">
-  <h2>Login</h2>
-  <input id="email" placeholder="Email"><br><br>
+  <h2>Login Quantum IA</h2>
+  <input id="email" placeholder="Email" type="email"><br><br>
   <input id="senha" type="password" placeholder="Senha"><br><br>
   <button onclick="login()">Entrar</button>
+  <div id="loginMsg" style="margin-top: 15px; color: #FFD700;"></div>
 </div>
 
 <!-- APP -->
 <div id="app" style="display:none">
   <h2>Comando para IA</h2>
-  <textarea id="cmd" rows="6"></textarea><br><br>
-  <button onclick="enviar()">Enviar</button>
-  <pre id="resp"></pre>
+  <textarea id="cmd" rows="6" placeholder="Digite seu comando para a IA..."></textarea><br><br>
+  <button onclick="enviar()">Enviar para IA</button>
+  <pre id="resp">Resposta da IA aparecerá aqui...</pre>
+</div>
+
 </div>
 
 <script>
-// SUPABASE
+// SUPABASE - MESMO DO SEGUNDO ARQUIVO
 const SUPABASE_URL = "https://lpkhscatjrllfscqmxka.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxwa2hzY2F0anJsbGZzY3FteGthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1NzU3MjYsImV4cCI6MjA3OTE1MTcyNn0.HlNIZFU2kq2-pyq0PgBxFX1Kg1iKldF_Y3thWKzYBnM";
 
-// LOGIN
+// LOGIN - IGUAL AO SEGUNDO ARQUIVO
 async function login() {
-  const email = document.getElementById("email").value;
-  const senha = document.getElementById("senha").value;
+  const email = document.getElementById("email").value.trim();
+  const senha = document.getElementById("senha").value.trim();
+  const msgDiv = document.getElementById("loginMsg");
 
-  const r = await fetch("/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, senha })
-  });
-
-  const data = await r.json();
-
-  if (!r.ok) {
-    alert("Login inválido");
+  if (!email || !senha) {
+    msgDiv.textContent = "Preencha email e senha!";
+    msgDiv.style.color = "red";
     return;
   }
 
-  document.getElementById("login").style.display = "none";
-  document.getElementById("app").style.display = "block";
+  msgDiv.textContent = "Verificando...";
+  msgDiv.style.color = "#FFD700";
+
+  try {
+    // BUSCA DIRETO NA TABELA BANCO - IGUAL AO SEGUNDO ARQUIVO
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/banco?email=eq.${encodeURIComponent(email)}`, {
+      method: "GET",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json"
+      }
+    });
+
+    const usuarios = await response.json();
+
+    if (usuarios.length === 0) {
+      throw new Error("Email não encontrado!");
+    }
+
+    const usuario = usuarios[0];
+    if (usuario.senha !== senha) {
+      throw new Error("Senha incorreta!");
+    }
+
+    // LOGIN BEM-SUCEDIDO - LIBERA O APP
+    msgDiv.textContent = "Login realizado! ✅";
+    msgDiv.style.color = "lime";
+    
+    document.getElementById("login").style.display = "none";
+    document.getElementById("app").style.display = "block";
+
+  } catch (error) {
+    msgDiv.textContent = "Erro: " + error.message;
+    msgDiv.style.color = "red";
+  }
 }
 
-// IA
+// IA - MANTÉM O ORIGINAL DO PRIMEIRO ARQUIVO
 async function enviar() {
   const texto = document.getElementById("cmd").value;
+  const resp = document.getElementById("resp");
 
-  const r = await fetch("/ia", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ texto })
-  });
+  if (!texto.trim()) {
+    resp.textContent = "Digite algo para enviar à IA!";
+    return;
+  }
 
-  const data = await r.json();
-  document.getElementById("resp").textContent = data.resposta;
+  resp.textContent = "Processando com a IA...";
+
+  try {
+    const r = await fetch("/ia", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto })
+    });
+
+    const data = await r.json();
+    resp.textContent = data.resposta || "Resposta vazia da IA";
+
+  } catch (error) {
+    resp.textContent = "Erro ao conectar com a IA: " + error.message;
+  }
 }
 </script>
 
